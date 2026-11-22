@@ -24,9 +24,9 @@
             <div class="brand-header">
                 @if (!finishedGenerating)
                 {
-                    <h2>@(WebsiteFunnel ? "✨ Choose your website direction" : "✨ Your Designer System Has Prepared 3 Creative Directions")</h2>
+                    <h2>@(WebsiteFunnel ? "✨ Choose your website direction" : "✨ Choose Your Favorite Concept Style")</h2>
                     <p>
-                        Select the direction that best matches your vision and continue to see what your designer has prepared next.
+                        Explore the three creative directions below and select the one that best matches your vision.
                     </p>
                     <div class="loading-status-header" style="margin-top:-3px !important;">
                         <!-- Hidden ticker steps that still track progress for JS functions -->
@@ -51,9 +51,9 @@
                 }
                 else
                 {
-                    <h2>@(WebsiteFunnel ? "✨ Choose your website direction" : "✨ Your Designer System Has Prepared 3 Creative Directions")</h2>
+                    <h2>@(WebsiteFunnel ? "✨ Choose your website direction" : "✨ Choose Your Favorite Concept Style")</h2>
                     <p>
-                        Select the direction that best matches your vision and continue to see what your designer has prepared next.
+                        Explore the three creative directions below and select the one that best matches your vision.
                     </p>
                     <div class="recommended-strip">
                         <span>👩‍🎨 Recommended by your designer system</span>
@@ -98,9 +98,9 @@
                             <div class="style-label">
                                 @style1
                             </div>
-
-                            <button class="select-btn @(isSelected0 ? "active" : "disabled")">
-                                Select@(isSelected0 ? "ed" : "") Concept
+                            @* @(isSelected0 ? "active" : "disabled") *@
+                            <button class="select-btn active">
+                                @(isSelected0 ? "Style Chosen" : "Choose This Style")
                             </button>
                         </div>
                     }
@@ -157,9 +157,9 @@
                             <div class="style-label">
                                 @style2
                             </div>
-
-                            <button class="select-btn @(isSelected21 ? "active" : "disabled")">
-                                Select@(isSelected21 ? "ed" : "") Concept
+                            @* @(isSelected21 ? "active" : "disabled") *@
+                            <button class="select-btn active">
+                                @(isSelected21 ? "Style Chosen" : "Choose This Style")
                             </button>
                         </div>
                     }
@@ -216,9 +216,9 @@
                             <div class="style-label">
                                 @style3
                             </div>
-
-                            <button class="select-btn @(isSelected31 ? "active" : "disabled")">
-                                Select@(isSelected31 ? "ed" : "") Concept
+                            @* @(isSelected31 ? "active" : "disabled") *@
+                            <button class="select-btn active">
+                                @(isSelected31 ? "Style Chosen" : "Choose This Style")
                             </button>
                         </div>
                     }
@@ -1190,8 +1190,8 @@
     }
 
         .brand-header h2 {
-            font-size: 26px;
-            font-weight: 500;
+            font-size: 40px;
+            font-weight: 600;
             margin-bottom: 10px;
             color: #1a1a2e;
         }

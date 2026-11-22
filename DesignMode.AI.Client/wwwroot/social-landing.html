@@ -1077,7 +1077,7 @@
             }
 
             .dm-card-image {
-                height: 210px;
+                height: 465px;
                 padding: 20px;
             }
 
@@ -1235,7 +1235,7 @@
                 </div>
 
                 <form class="dm-form" id="companyForm" novalidate>
-                    <h2>Let’s create something for your brand. <span style="color: #6424df;">Start below.</span></h2>
+                    <h2>Let’s create something for your brand.  <span style="color: #6424df;">Start below.</span></h2>
                     <label for="companyName">Company name</label>
                     <input id="companyName" name="companyName"
                            placeholder="Enter your company name" autocomplete="organization" />
@@ -1497,30 +1497,48 @@
             }
         });
     </script>
-    <iframe id="blazor-preload"
-            style="
-            position:absolute;
-            width:1px;
-            height:1px;
-            border:0;
-            left:-9999px;
-            top:-9999px;
-            visibility:hidden;
-        "
+
+    <!-- Hidden Blazor warmup iframe -->
+    <iframe id="blazorWarmupFrame"
+            title="Blazor warmup"
             aria-hidden="true"
-            tabindex="-1">
+            tabindex="-1"
+            style="
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            border: 0;
+            opacity: 0;
+            pointer-events: none;
+            left: -9999px;
+        ">
     </iframe>
 
     <script>
-        const iframe = document.getElementById("blazor-preload");
+        (function initializeBlazorWarmup() {
+            const iframe = document.getElementById("blazorWarmupFrame");
 
-        const isLocalhost =
-            window.location.hostname === "localhost" ||
-            window.location.hostname === "127.0.0.1";
+            const isLocal =
+                window.location.hostname === "localhost" ||
+                window.location.hostname === "127.0.0.1";
 
-        iframe.src = isLocalhost
-            ? "https://localhost:7178/warmup" // change to your local path
-            : "https://designmode.ai/warmup";
+            const warmupUrl = isLocal
+                ? "https://localhost:7178/warmup"
+                : "https://www.designmode.ai/warmup";
+
+            console.info("[BLAZOR WARMUP] Starting:", warmupUrl);
+
+            iframe.src = warmupUrl;
+
+            iframe.addEventListener("load", () => {
+                console.info("[BLAZOR WARMUP] Completed.");
+            });
+
+            iframe.addEventListener("error", () => {
+                console.warn("[BLAZOR WARMUP] Failed to load.");
+            });
+        })();
     </script>
+
 </body>
 </html>

@@ -1,7 +1,4 @@
 @page "/init/funnelend"
-@using Telerik.Blazor.Components
-@using Telerik.Blazor
-@using Telerik.SvgIcons
 @using DesignMode.AI.Client.Services
 @using Microsoft.AspNetCore.Components;
 @using Microsoft.AspNetCore.Components.Authorization;
@@ -11439,6 +11436,263 @@
             bottom: 18px;
             right: 16px;
             gap: 8px;
+        }
+    }
+
+    /* =========================================
+       COMPACT DESKTOP: 1101px–1270px
+       DesignMode.AI funnel
+       ========================================= */
+
+    @@media (min-width: 1101px) and (max-width: 1270px) {
+        /* Give the main content more room */
+        .page {
+            grid-template-columns: minmax(0, 1fr) 390px;
+            gap: 24px;
+            padding-left: 24px;
+            padding-right: 24px;
+        }
+        /* Reduce the bonus preview column */
+        .brand-hero {
+            grid-template-columns: minmax(0, 1fr) minmax(0, 360px);
+            gap: 24px;
+        }
+
+        .brand-direction,
+        .bonus-preview-card {
+            min-width: 0;
+        }
+
+        .brand-concept-image {
+            max-width: 100%;
+        }
+        /* Prevent the final unlock section from colliding */
+        .unlock-layout {
+            grid-template-columns: 1fr;
+            gap: 18px;
+        }
+
+            .unlock-layout .thumb {
+                width: 100%;
+                max-width: 360px;
+                height: 180px;
+                object-fit: cover;
+            }
+
+            .unlock-layout > div {
+                min-width: 0;
+            }
+
+            .unlock-layout .btn {
+                max-width: 100%;
+                white-space: normal;
+            }
+        /* Keep the right pricing panel contained */
+        .side {
+            min-width: 0;
+            padding: 20px;
+        }
+
+        .checkout-block .price-row {
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+            .checkout-block .price-row .btn {
+                min-width: 0;
+                white-space: normal;
+            }
+    }
+
+    /* =========================================
+       DESKTOP REFINEMENTS: 1271px–1350px
+       ========================================= */
+
+    @@media (min-width: 1271px) and (max-width: 1350px) {
+        /* Give the unlock description more room */
+        .unlock-layout {
+            grid-template-columns: 230px minmax(150px, 1fr) 200px;
+            gap: 18px;
+        }
+
+            .unlock-layout h2 {
+                font-size: 23px;
+            }
+            /* Keep the checkout button on one line */
+            .unlock-layout .btn {
+                white-space: nowrap;
+                font-size: 12px;
+                padding: 14px 12px;
+            }
+    }
+
+    /* =========================================
+       SHORT VIEWPORT HEIGHTS
+       Keep checkout accessible
+       ========================================= */
+
+    @@media (min-width: 1101px) and (max-height: 610px) {
+
+        .side {
+            position: sticky;
+            top: 10px;
+            align-self: start;
+            max-height: calc(100vh - 20px);
+            overflow-y: auto !important;
+            overscroll-behavior: contain;
+            padding-bottom: 24px;
+        }
+
+        .checkout-block {
+            position: sticky;
+            bottom: 0;
+            background: #ffffff;
+            padding-top: 12px;
+            z-index: 5;
+        }
+    }
+
+    /* =========================================
+       SECTION 6: COMPACT DESKTOP REFINEMENT
+       ========================================= */
+
+    @@media (min-width: 1101px) and (max-width: 1270px) {
+
+        .designer-layout {
+            grid-template-columns: minmax(190px, 0.95fr) minmax(190px, 1.1fr) minmax(210px, 1fr);
+            gap: 20px;
+            align-items: center;
+        }
+
+        .designer-large {
+            min-width: 0;
+            gap: 14px;
+        }
+
+            .designer-large .avatar {
+                width: 72px;
+                height: 72px;
+            }
+
+            .designer-large > div:last-child {
+                min-width: 0;
+            }
+
+            .designer-large strong {
+                font-size: 16px;
+            }
+
+            .designer-large p {
+                font-size: 14px;
+            }
+
+        .check-list {
+            min-width: 0;
+            font-size: 13px;
+            line-height: 1.5;
+            gap: 14px;
+        }
+
+            .check-list div {
+                display: flex;
+                align-items: flex-start;
+                min-width: 0;
+                gap: 9px;
+            }
+
+                .check-list div::before {
+                    flex: 0 0 16px;
+                    margin-right: 0;
+                }
+
+        .callout {
+            min-width: 0;
+            padding: 20px;
+        }
+
+            .callout h3 {
+                font-size: 16px;
+            }
+
+            .callout p {
+                font-size: 13px;
+            }
+    }
+
+
+
+    /* =========================================
+       SECTION 6 - FINAL DESKTOP OVERLAP FIX
+       ========================================= */
+
+    @@media (min-width: 1101px) and (max-width: 1350px) {
+        .designer-layout
+
+    {
+        display: grid;
+        grid-template-columns: minmax(150px, 0.85fr) minmax(190px, 1.15fr) minmax(170px, 0.95fr);
+        gap: 14px;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+    }
+
+    .designer-layout > * {
+        min-width: 0;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    .designer-large {
+        min-width: 0;
+        gap: 10px;
+    }
+
+        .designer-large .avatar {
+            width: 68px;
+            height: 68px;
+            flex-shrink: 0;
+        }
+
+        .designer-large strong {
+            font-size: 15px;
+        }
+
+        .designer-large p {
+            font-size: 13px;
+        }
+
+    .check-list {
+        min-width: 0;
+        font-size: 12px;
+        line-height: 1.5;
+        overflow-wrap: anywhere;
+    }
+
+    .callout {
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+        padding: 16px;
+        box-sizing: border-box;
+        overflow-wrap: anywhere;
+    }
+
+        .callout h3 {
+            font-size: 15px;
+        }
+
+        .callout p {
+            font-size: 12px;
+        }
+
+    }
+
+    @@media (min-width: 1271px) and (max-width: 1320px) {
+        .bonus-preview-card{
+            min-width: 0;
+            max-width: 86%;
         }
     }
 </style>

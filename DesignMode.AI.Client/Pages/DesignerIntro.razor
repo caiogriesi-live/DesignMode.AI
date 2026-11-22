@@ -340,16 +340,23 @@
             flex-direction: column;
             flex: none;
             min-height: 400px;
-            transition: min-height 0.8s cubic-bezier(0.65, 0, 0.35, 1);
+            transition: height 0.8s cubic-bezier(0.65, 0, 0.35, 1), min-height 0.8s cubic-bezier(0.65, 0, 0.35, 1);
         }
 
             #introContainer.intro-3d.search-mode {
                 min-height: 600px;
+                height: 681px !important;
             }
 
             #introContainer.intro-3d.expanded {
-                min-height: 520px;
+                min-height: 681px !important;
+                height: 681px !important;
             }
+
+                #introContainer.intro-3d.expanded.has-concepts {
+                    min-height: 900px !important;
+                    height: 900px !important;
+                }
 
     @@keyframes intro3D {
         0% {
@@ -1161,11 +1168,11 @@
     }
 
         /*
-                                                Do not force Google's iframe to width:100%.
-                                                GIS renders the iframe at the exact pixel width supplied to
-                                                renderButton(). Stretching that iframe afterwards can clip the
-                                                internally-rendered pill on mobile devices.
-                                            */
+                                                    Do not force Google's iframe to width:100%.
+                                                    GIS renders the iframe at the exact pixel width supplied to
+                                                    renderButton(). Stretching that iframe afterwards can clip the
+                                                    internally-rendered pill on mobile devices.
+                                                */
         .google-signin-button > div {
             max-width: 100% !important;
             min-width: 0 !important;
@@ -1510,11 +1517,18 @@
 
             #introContainer.intro-3d.search-mode {
                 min-height: 500px;
+                height: 581px !important;
             }
 
             #introContainer.intro-3d.expanded {
-                min-height: 460px;
+                min-height: 581px !important;
+                height: 581px !important;
             }
+
+                #introContainer.intro-3d.expanded.has-concepts {
+                    min-height: 790px !important;
+                    height: 790px !important;
+                }
 
         .avatar-section {
             min-height: 420px;
@@ -2567,6 +2581,7 @@
         function resetConceptPreviews() {
             previewGeneration++;
             conceptPreviewsRevealed = false;
+            introContainer.classList.remove('has-concepts');
             if (!conceptPreviewSection || !conceptPreviewCount) return;
             conceptPreviewSection.classList.remove('is-revealed');
             conceptPreviewSection.setAttribute('aria-hidden', 'true');
@@ -2889,10 +2904,16 @@
         }
 
         function showContent() {
-            progressArea.classList.add('visible');
-            socialRow.classList.add('visible');
-            dataGlow.classList.add('visible');
-            dotsRing.classList.add('visible');
+            // Reveal the progress bar first; bring in decorative elements afterward.
+            requestAnimationFrame(() => {
+                progressArea.classList.add('visible');
+
+                setTimeout(() => {
+                    socialRow.classList.add('visible');
+                    dataGlow.classList.add('visible');
+                    dotsRing.classList.add('visible');
+                }, 250);
+            });
         }
 
         function resetProgressForImageGeneration() {
@@ -2989,9 +3010,10 @@
             }
             imageVisualProgress = Math.min(95, Math.max(imageVisualProgress, display));
 
-            // Show all three card positions together at the 4.5-second / 35% mark.
-            if (seconds >= 4.5 && !conceptPreviewsRevealed && conceptPreviewSection) {
+            // Expand the card and reveal all three concept slots together at about 30%.
+            if (seconds >= 3.8 && !conceptPreviewsRevealed && conceptPreviewSection) {
                 conceptPreviewsRevealed = true;
+                introContainer.classList.add('has-concepts');
                 conceptPreviewSection.classList.add('is-revealed');
                 conceptPreviewSection.setAttribute('aria-hidden', 'false');
             }
@@ -3559,31 +3581,39 @@
 
                 if (switchCount >= 8) {
                     clearInterval(switchInterval);
+
+                    // Set the final avatar state and compact layout together. This
+                    // avoids briefly growing the avatar before immediately shrinking it.
                     pulseFound();
                     avatarSection.classList.add('compact');
                     introContainer.classList.remove('search-mode');
                     introContainer.classList.add('expanded');
-                    showContent();
 
-                    const stepDuration = 38000 / stages.length;
-                    let stepIndex = 0;
-                    updateProgress(stages[0].p, stages[0].label, stages[0].step, stages[0].icon, stages[0]);
+                    // Let the avatar/layout transition finish before introducing the
+                    // progress bar. Decorative elements are revealed just afterward.
+                    setTimeout(() => {
+                        showContent();
 
-                    setTimeout(showEmailModal, 4000);
-                    setTimeout(requestBrandModal, 8000);
+                        const stepDuration = 38000 / stages.length;
+                        let stepIndex = 0;
+                        updateProgress(stages[0].p, stages[0].label, stages[0].step, stages[0].icon, stages[0]);
 
-                    progressTimer = setInterval(() => {
-                        stepIndex++;
-                        if (stepIndex < stages.length) {
-                            const stage = stages[stepIndex];
-                            updateProgress(stage.p, stage.label, stage.step, stage.icon, stage);
-                        }
+                        setTimeout(showEmailModal, 4000);
+                        setTimeout(requestBrandModal, 8000);
 
-                        if (stepIndex >= stages.length - 1) {
-                            clearInterval(progressTimer);
-                            finishProgress();
-                        }
-                    }, stepDuration);
+                        progressTimer = setInterval(() => {
+                            stepIndex++;
+                            if (stepIndex < stages.length) {
+                                const stage = stages[stepIndex];
+                                updateProgress(stage.p, stage.label, stage.step, stage.icon, stage);
+                            }
+
+                            if (stepIndex >= stages.length - 1) {
+                                clearInterval(progressTimer);
+                                finishProgress();
+                            }
+                        }, stepDuration);
+                    }, 750);
                 }
             }, 375);
         }
