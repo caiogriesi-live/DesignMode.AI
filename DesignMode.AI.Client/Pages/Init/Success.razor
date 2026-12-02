@@ -6,6 +6,7 @@
 @using Microsoft.AspNetCore.Components;
 @using Microsoft.AspNetCore.Components.Authorization;
 @using System.Text;
+@using System.Net.Http.Json;
 @using DesignMode.AI.Shared.Models;
 @using Newtonsoft.Json;
 @using System.Text.RegularExpressions;
@@ -20,210 +21,236 @@
 @* Make sure to call the database to verify payment *@
 @if (isSuccessPage)
 {
-    <!-- PROCESSING NOTIFICATION OVERLAY -->
-    @if (showProcessingNotification)
+    @if (paymentVerificationFailed)
     {
-        <div class="redirect-notification-overlay">
-            <div class="redirect-notification-card processing-card">
-                <div class="processing-icon">✨</div>
-                <h3 class="redirect-title">@processingTitle</h3>
-                <p class="redirect-message">@processingMessage</p>
-
-                <!-- Progress Steps -->
-                <div class="progress-steps">
-                    <div class="progress-step @(currentStep >= 1 ? "completed" : "") @(currentStep == 1 ? "active" : "")">
-                        <div class="step-indicator">
-                            @if (currentStep > 1)
-                            {
-                                <span>✓</span>
-                            }
-                            else
-                            {
-                                <span>1</span>
-                            }
-                        </div>
-                        <div class="step-label">Unlocking Brand System</div>
-                    </div>
-                    <div class="progress-step @(currentStep >= 2 ? "completed" : "") @(currentStep == 2 ? "active" : "")">
-                        <div class="step-indicator">
-                            @if (currentStep > 2)
-                            {
-                                <span>✓</span>
-                            }
-                            else
-                            {
-                                <span>2</span>
-                            }
-                        </div>
-                        <div class="step-label">Generating Brand Ideas</div>
-                    </div>
-                    <div class="progress-step @(currentStep >= 3 ? "completed" : "") @(currentStep == 3 ? "active" : "")">
-                        <div class="step-indicator">
-                            @if (currentStep > 3)
-                            {
-                                <span>✓</span>
-                            }
-                            else
-                            {
-                                <span>3</span>
-                            }
-                        </div>
-                        <div class="step-label">Creating Visual Assets</div>
-                    </div>
-                    <div class="progress-step @(currentStep >= 4 ? "completed" : "") @(currentStep == 4 ? "active" : "")">
-                        <div class="step-indicator">
-                            @if (currentStep > 4)
-                            {
-                                <span>✓</span>
-                            }
-                            else
-                            {
-                                <span>4</span>
-                            }
-                        </div>
-                        <div class="step-label">Saving Your Progress</div>
-                    </div>
+        <div class="dashboard-container">
+            <div class="main-wrapper">
+                <div class="inner-content full-height success-container">
+                    <h2>Payment confirmation pending</h2>
+                    <p>@paymentVerificationMessage</p>
+                    <button class="redirect-cancel-btn" @onclick="() => NavigationManager.NavigateTo(NavigationManager.Uri, forceLoad: true)">Check again</button>
                 </div>
-
-                <!-- Carousel Section - Shows at Step 3 -->
-                @if (currentStep >= 3 && generatedDeliverables.Any())
-                {
-                    <div class="carousel-container">
-                        <div class="carousel-header">
-                            <span class="carousel-icon">🎨</span>
-                            <span class="carousel-title">Generated Visual Assets</span>
-                        </div>
-
-                        <div class="carousel-content">
-                            <button class="carousel-nav prev" @onclick="PrevDeliverable" disabled="@(currentDeliverableIndex == 0)">
-                                ‹
-                            </button>
-
-                            <div class="carousel-slide">
-                                <div class="deliverable-name">@generatedDeliverables[currentDeliverableIndex].Name</div>
-
-                                @if (generatedDeliverables[currentDeliverableIndex].ImageUrl != null)
-                                {
-                                    <div class="deliverable-image-wrapper @(currentDeliverableIndex == newDeliverableIndex ? "new-image-animation" : "")">
-                                        <img src="@generatedDeliverables[currentDeliverableIndex].ImageUrl"
-                                             alt="@generatedDeliverables[currentDeliverableIndex].Name"
-                                             class="deliverable-image" />
-                                        <div class="image-badge">Asset @(currentDeliverableIndex + 1) of @generatedDeliverables.Count</div>
-                                    </div>
-                                }
-                                else
-                                {
-                                    <div class="deliverable-image-placeholder">
-                                        <div class="generating-spinner"></div>
-                                        <p>Generating image...</p>
-                                    </div>
-                                }
-                            </div>
-
-                            <button class="carousel-nav next" @onclick="NextDeliverable" disabled="@(currentDeliverableIndex == generatedDeliverables.Count - 1)">
-                                ›
-                            </button>
-                        </div>
-
-                        <div class="carousel-dots">
-                            @for (int i = 0; i < generatedDeliverables.Count; i++)
-                            {
-                                <div class="dot @(currentDeliverableIndex == i ? "active" : "")"
-                                     @onclick="() => GoToDeliverable(i)">
-                                </div>
-                            }
-                        </div>
-                    </div>
-                }
-
-                <!-- Loading Spinner -->
-                @if (currentStep <= 4)
-                {
-                    <div class="loading-spinner">
-                        <div class="spinner"></div>
-                    </div>
-                }
-
-                <!-- Success Message -->
-                @if (currentStep > 4)
-                {
-                    <div class="completion-message">
-                        <div class="completion-icon">🎉</div>
-                        <p>All set! Redirecting you to your brand studio...</p>
-                        <div class="redirect-progress">
-                            <div class="redirect-progress-bar" style="width: @((3 - countdown) / 3f * 100)%"></div>
-                        </div>
-                    </div>
-                }
-
-                <button class="redirect-cancel-btn" @onclick="CancelProcessing">
-                    Cancel
-                </button>
             </div>
         </div>
     }
-
-    <!-- SUCCESS/THANK YOU PAGE -->
-    <div class="dashboard-container">
-        <div class="main-wrapper">
-            <div class="inner-content full-height success-container">
-
-                <!-- SUCCESS ANIMATION -->
-                <div class="success-animation">
-                    <div class="checkmark-circle">
-                        <svg class="checkmark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 52">
-                            <circle class="checkmark__circle" cx="26" cy="26" r="25" fill="none" stroke="#10b981" stroke-width="4" />
-                            <path class="checkmark__check" fill="none" stroke="#10b981" stroke-width="4" d="M14.1 27.2l7.1 7.2 16.7-16.8" />
-                        </svg>
-                    </div>
+    else if (paymentVerificationInProgress)
+    {
+        <div class="dashboard-container">
+            <div class="main-wrapper">
+                <div class="inner-content full-height success-container">
+                    <h2>Verifying your payment…</h2>
+                    <p>Please wait while we confirm your Checkout Session with Stripe.</p>
                 </div>
-
-                <!-- THANK YOU MESSAGE -->
-                <h1 class="success-title">Thank You for Your Purchase! 🎉</h1>
-                <p class="success-subtitle">Your payment was successful and your account has been upgraded.</p>
-
-                <!-- PLAN DETAILS -->
-                <div class="plan-details-card">
-                    <div class="plan-icon">✨</div>
-                    <h3 class="plan-details-title">@selectedPlanName Plan Activated</h3>
-                    <div class="plan-details-billing">@billingDescription</div>
-                    <div class="plan-details-price">@priceDisplay</div>
-                </div>
-
-                <!-- WHAT'S NEXT -->
-                <div class="whats-next-section">
-                    <h3 class="whats-next-title">What's next?</h3>
-                    <div class="next-steps-grid">
-                        <div class="next-step-card">
-                            <div class="step-icon">🚀</div>
-                            <h4>Start Creating</h4>
-                            <p>Access all your premium features and AI tools</p>
-                        </div>
-                        <div class="next-step-card">
-                            <div class="step-icon">📧</div>
-                            <h4>Check Your Email</h4>
-                            <p>We've sent a confirmation receipt to your inbox</p>
-                        </div>
-                        <div class="next-step-card">
-                            <div class="step-icon">💬</div>
-                            <h4>Need Help?</h4>
-                            <p>Contact our support team anytime</p>
-                        </div>
-                    </div>
-                </div>
-                <!-- SHARE SECTION -->
-                <div class="share-section">
-                    <p class="share-text">Love your new plan? Share with your team! 🎯</p>
-                    <div class="share-buttons">
-                        <button class="share-btn" @onclick="CopyInviteLink">
-                            📋 Copy Invite Link
-                        </button>
-                    </div>
-                </div>
-
             </div>
         </div>
-    </div>
+    }
+    else
+    {
+        <!-- PROCESSING NOTIFICATION OVERLAY -->
+        @if (showProcessingNotification)
+        {
+            <div class="redirect-notification-overlay">
+                <div class="redirect-notification-card processing-card">
+                    <div class="processing-icon">✨</div>
+                    <h3 class="redirect-title">@processingTitle</h3>
+                    <p class="redirect-message">@processingMessage</p>
+
+                    <!-- Progress Steps -->
+                    <div class="progress-steps">
+                        <div class="progress-step @(currentStep >= 1 ? "completed" : "") @(currentStep == 1 ? "active" : "")">
+                            <div class="step-indicator">
+                                @if (currentStep > 1)
+                                {
+                                    <span>✓</span>
+                                }
+                                else
+                                {
+                                    <span>1</span>
+                                }
+                            </div>
+                            <div class="step-label">Unlocking Brand System</div>
+                        </div>
+                        <div class="progress-step @(currentStep >= 2 ? "completed" : "") @(currentStep == 2 ? "active" : "")">
+                            <div class="step-indicator">
+                                @if (currentStep > 2)
+                                {
+                                    <span>✓</span>
+                                }
+                                else
+                                {
+                                    <span>2</span>
+                                }
+                            </div>
+                            <div class="step-label">Generating Brand Ideas</div>
+                        </div>
+                        <div class="progress-step @(currentStep >= 3 ? "completed" : "") @(currentStep == 3 ? "active" : "")">
+                            <div class="step-indicator">
+                                @if (currentStep > 3)
+                                {
+                                    <span>✓</span>
+                                }
+                                else
+                                {
+                                    <span>3</span>
+                                }
+                            </div>
+                            <div class="step-label">Creating Visual Assets</div>
+                        </div>
+                        <div class="progress-step @(currentStep >= 4 ? "completed" : "") @(currentStep == 4 ? "active" : "")">
+                            <div class="step-indicator">
+                                @if (currentStep > 4)
+                                {
+                                    <span>✓</span>
+                                }
+                                else
+                                {
+                                    <span>4</span>
+                                }
+                            </div>
+                            <div class="step-label">Saving Your Progress</div>
+                        </div>
+                    </div>
+
+                    <!-- Carousel Section - Shows at Step 3 -->
+                    @if (currentStep >= 3 && generatedDeliverables.Any())
+                    {
+                        <div class="carousel-container">
+                            <div class="carousel-header">
+                                <span class="carousel-icon">🎨</span>
+                                <span class="carousel-title">Generated Visual Assets</span>
+                            </div>
+
+                            <div class="carousel-content">
+                                <button class="carousel-nav prev" @onclick="PrevDeliverable" disabled="@(currentDeliverableIndex == 0)">
+                                    ‹
+                                </button>
+
+                                <div class="carousel-slide">
+                                    <div class="deliverable-name">@generatedDeliverables[currentDeliverableIndex].Name</div>
+
+                                    @if (generatedDeliverables[currentDeliverableIndex].ImageUrl != null)
+                                    {
+                                        <div class="deliverable-image-wrapper @(currentDeliverableIndex == newDeliverableIndex ? "new-image-animation" : "")">
+                                            <img src="@generatedDeliverables[currentDeliverableIndex].ImageUrl"
+                                                 alt="@generatedDeliverables[currentDeliverableIndex].Name"
+                                                 class="deliverable-image" />
+                                            <div class="image-badge">Asset @(currentDeliverableIndex + 1) of @generatedDeliverables.Count</div>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <div class="deliverable-image-placeholder">
+                                            <div class="generating-spinner"></div>
+                                            <p>Generating image...</p>
+                                        </div>
+                                    }
+                                </div>
+
+                                <button class="carousel-nav next" @onclick="NextDeliverable" disabled="@(currentDeliverableIndex == generatedDeliverables.Count - 1)">
+                                    ›
+                                </button>
+                            </div>
+
+                            <div class="carousel-dots">
+                                @for (int i = 0; i < generatedDeliverables.Count; i++)
+                                {
+                                    <div class="dot @(currentDeliverableIndex == i ? "active" : "")"
+                                         @onclick="() => GoToDeliverable(i)">
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    }
+
+                    <!-- Loading Spinner -->
+                    @if (currentStep <= 4)
+                    {
+                        <div class="loading-spinner">
+                            <div class="spinner"></div>
+                        </div>
+                    }
+
+                    <!-- Success Message -->
+                    @if (currentStep > 4)
+                    {
+                        <div class="completion-message">
+                            <div class="completion-icon">🎉</div>
+                            <p>All set! Redirecting you to your brand studio...</p>
+                            <div class="redirect-progress">
+                                <div class="redirect-progress-bar" style="width: @((3 - countdown) / 3f * 100)%"></div>
+                            </div>
+                        </div>
+                    }
+
+                    <button class="redirect-cancel-btn" @onclick="CancelProcessing">
+                        Cancel
+                    </button>
+                </div>
+            </div>
+        }
+
+        <!-- SUCCESS/THANK YOU PAGE -->
+        <div class="dashboard-container">
+            <div class="main-wrapper">
+                <div class="inner-content full-height success-container">
+
+                    <!-- SUCCESS ANIMATION -->
+                    <div class="success-animation">
+                        <div class="checkmark-circle">
+                            <svg class="checkmark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 52">
+                                <circle class="checkmark__circle" cx="26" cy="26" r="25" fill="none" stroke="#10b981" stroke-width="4" />
+                                <path class="checkmark__check" fill="none" stroke="#10b981" stroke-width="4" d="M14.1 27.2l7.1 7.2 16.7-16.8" />
+                            </svg>
+                        </div>
+                    </div>
+
+                    <!-- THANK YOU MESSAGE -->
+                    <h1 class="success-title">Thank You for Your Purchase! 🎉</h1>
+                    <p class="success-subtitle">Your payment was successful and your account has been upgraded.</p>
+
+                    <!-- PLAN DETAILS -->
+                    <div class="plan-details-card">
+                        <div class="plan-icon">✨</div>
+                        <h3 class="plan-details-title">@selectedPlanName Plan Activated</h3>
+                        <div class="plan-details-billing">@billingDescription</div>
+                        <div class="plan-details-price">@priceDisplay</div>
+                    </div>
+
+                    <!-- WHAT'S NEXT -->
+                    <div class="whats-next-section">
+                        <h3 class="whats-next-title">What's next?</h3>
+                        <div class="next-steps-grid">
+                            <div class="next-step-card">
+                                <div class="step-icon">🚀</div>
+                                <h4>Start Creating</h4>
+                                <p>Access all your premium features and AI tools</p>
+                            </div>
+                            <div class="next-step-card">
+                                <div class="step-icon">📧</div>
+                                <h4>Check Your Email</h4>
+                                <p>We've sent a confirmation receipt to your inbox</p>
+                            </div>
+                            <div class="next-step-card">
+                                <div class="step-icon">💬</div>
+                                <h4>Need Help?</h4>
+                                <p>Contact our support team anytime</p>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- SHARE SECTION -->
+                    <div class="share-section">
+                        <p class="share-text">Love your new plan? Share with your team! 🎯</p>
+                        <div class="share-buttons">
+                            <button class="share-btn" @onclick="CopyInviteLink">
+                                📋 Copy Invite Link
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    }
 }
 else
 {
@@ -1099,7 +1126,46 @@ else
     }
 </style>
 
+    }
+
 @code {
+    private sealed class CheckoutVerificationResponse
+    {
+        public bool Paid { get; set; }
+        public string? SessionId { get; set; }
+        public decimal Amount { get; set; }
+        public string? Currency { get; set; }
+    }
+
+    private async Task<CheckoutVerificationResponse?> VerifyStripeCheckoutSessionAsync(string sessionId)
+    {
+        // Stripe Checkout Session IDs are opaque, but reject malformed values before making a request.
+        if (!Regex.IsMatch(sessionId, @"^cs_(test|live)_[A-Za-z0-9]+$"))
+            return null;
+
+        try
+        {
+            using var client = new HttpClient();
+            var endpoint = $"{ApiConfig.ApiBaseUrl.TrimEnd('/')}/api/VerifyCheckoutSession";
+            using var response = await client.PostAsJsonAsync(endpoint, new { sessionId });
+            if (!response.IsSuccessStatusCode)
+                return null;
+
+            var result = await response.Content.ReadFromJsonAsync<CheckoutVerificationResponse>();
+            if (result is null || !result.Paid ||
+                !string.Equals(result.SessionId, sessionId, StringComparison.Ordinal) ||
+                result.Amount < 0 || string.IsNullOrWhiteSpace(result.Currency))
+                return null;
+
+            result.Currency = result.Currency.ToUpperInvariant();
+            return result;
+        }
+        catch
+        {
+            // A network/API error must fail closed: do not treat the redirect as a purchase.
+            return null;
+        }
+    }
     [Parameter] public WebsiteFunnelReturn? WebsiteContext { get; set; }
     private string billingInterval = "monthly";
     private string? returnUrl;
@@ -1107,6 +1173,12 @@ else
     private string selectedPlanName = "";
     private string priceDisplay = "";
     private string billingDescription = "";
+    private bool paymentVerificationInProgress = false;
+    private bool paymentVerificationFailed = false;
+    private string paymentVerificationMessage = "";
+    private string? verifiedStripeSessionId;
+    private decimal? verifiedPurchaseAmount;
+    private string? verifiedPurchaseCurrency;
 
     // Processing notification properties
     private bool showProcessingNotification = false;
@@ -1151,6 +1223,7 @@ else
         if (uri.AbsolutePath.ToLower().Contains("/success") || uri.AbsolutePath.ToLower().Contains("success"))
         {
             isSuccessPage = true;
+            paymentVerificationInProgress = true;
 
             if (query.TryGetValue("plan", out var plan))
             {
@@ -1174,7 +1247,41 @@ else
                 billingDescription = GetBillingFromStorage() ?? "";
             }
 
-            // Start the processing flow
+            // A Stripe redirect URL is not proof of payment. Verify the Checkout Session
+            // server-side before starting the paid flow or sending a GA4 purchase event.
+            if (!query.TryGetValue("session_id", out var sessionIdValues) ||
+                string.IsNullOrWhiteSpace(sessionIdValues.ToString()))
+            {
+                paymentVerificationInProgress = false;
+                paymentVerificationFailed = true;
+                paymentVerificationMessage = "We couldn't confirm a payment session. If you were charged, please contact support before trying again.";
+                return;
+            }
+
+            var verified = await VerifyStripeCheckoutSessionAsync(sessionIdValues.ToString());
+            if (verified is null || !verified.Paid)
+            {
+                paymentVerificationInProgress = false;
+                paymentVerificationFailed = true;
+                paymentVerificationMessage = "Your payment hasn't been confirmed yet. If you used a delayed payment method, please wait a moment and refresh this page. If you were charged, contact support.";
+                return;
+            }
+
+            paymentVerificationInProgress = false;
+            verifiedStripeSessionId = verified.SessionId;
+            verifiedPurchaseAmount = verified.Amount;
+            verifiedPurchaseCurrency = verified.Currency;
+
+            // Send purchase only from Stripe-verified server values, never URL/client values.
+            await JS.InvokeVoidAsync("designModeAnalytics.track", "designmode_purchase", new
+            {
+                transaction_id = verified.SessionId,
+                value = verified.Amount,
+                currency = verified.Currency
+            });
+            await JS.InvokeVoidAsync("designModeAttribution.markFunnelComplete");
+
+            // Start the processing flow only after payment verification succeeds.
             await StartProcessing();
         }
         else
@@ -1321,11 +1428,11 @@ else
 
             // Show the new deliverable being generated
             generatedDeliverables.Add(new DeliverableItem
-                {
-                    Name = deliverableName,
-                    ImageUrl = null,
-                    IsGenerating = true
-                });
+            {
+                Name = deliverableName,
+                ImageUrl = null,
+                IsGenerating = true
+            });
 
             newDeliverableIndex = i;
             currentDeliverableIndex = i;
@@ -1442,11 +1549,11 @@ else
 
             // Update the deliverable with the generated image
             generatedDeliverables[i] = new DeliverableItem
-                {
-                    Name = deliverableName,
-                    ImageUrl = imageUrl,
-                    IsGenerating = false
-                };
+            {
+                Name = deliverableName,
+                ImageUrl = imageUrl,
+                IsGenerating = false
+            };
 
             // Trigger animation and update UI
             newDeliverableIndex = i;
@@ -1622,11 +1729,11 @@ else
         string functionUrl = $"{url}api/GetMainDeliverableCategory?code=REDACTED_FOR_GROOMING";
 
         var request = new OpenAIIdeaRequest
-            {
-                Name = name,
-                Industry = industry,
-                Prompt = prompt
-            };
+        {
+            Name = name,
+            Industry = industry,
+            Prompt = prompt
+        };
 
         var response = await client.PostAsJsonAsync(functionUrl, request);
 
@@ -1688,9 +1795,9 @@ else
 
             // Deserialize the response to extract the ID
             var responseObject = System.Text.Json.JsonSerializer.Deserialize<SaveImageIdeaResponse>(responseContent, new System.Text.Json.JsonSerializerOptions
-                {
-                    PropertyNameCaseInsensitive = true
-                });
+            {
+                PropertyNameCaseInsensitive = true
+            });
 
             Console.WriteLine($"ImageIdea saved successfully. Id: {responseObject?.Id}");
 
@@ -1865,10 +1972,10 @@ else
         }
 
         return new CheckSubscriptionResponse
-            {
-                Success = false,
-                HasSubscription = false
-            };
+        {
+            Success = false,
+            HasSubscription = false
+        };
     }
 
     public class CheckSubscriptionResponse
@@ -2044,11 +2151,11 @@ else
         var unsavedCompanyKeys = keys.Where(k => k.StartsWith("unsaved_company_industry_")).ToList();
 
         var companyRequest = new CompanyIndustryRequest
-            {
-                Name = Name,
-                Industry = Industry,
-                UserId = userId
-            };
+        {
+            Name = Name,
+            Industry = Industry,
+            UserId = userId
+        };
 
         var ideaRequests = new List<IdeaRequest>();
         foreach (var item in Items)
@@ -2061,12 +2168,12 @@ else
             var description = item.Substring(splitIndex + 1).Trim();
 
             ideaRequests.Add(new IdeaRequest
-                {
-                    Title = title,
-                    Description = description,
-                    UserId = userId,
-                    CompanyIdeaId = existingInfo
-                });
+            {
+                Title = title,
+                Description = description,
+                UserId = userId,
+                CompanyIdeaId = existingInfo
+            });
         }
 
         if (isAuthorized)
@@ -2082,12 +2189,12 @@ else
                 var description = item.Substring(splitIndex + 1).Trim();
 
                 ideaRequests.Add(new IdeaRequest
-                    {
-                        Title = title,
-                        Description = description,
-                        UserId = userId,
-                        CompanyIdeaId = existingInfo
-                    });
+                {
+                    Title = title,
+                    Description = description,
+                    UserId = userId,
+                    CompanyIdeaId = existingInfo
+                });
             }
             string ideaFunctionUrl = $"{ApiConfig.ApiBaseUrl}api/SaveIdea?code=REDACTED_FOR_GROOMING";
             string companyFunctionUrl = $"{ApiConfig.ApiBaseUrl}api/SaveCompanyIndustry?code=REDACTED_FOR_GROOMING";
