@@ -12804,18 +12804,11 @@ Local:
 
         [Function("GetInviteClientImages")]
         public async Task<IActionResult> GetInviteClientImages(
-    [HttpTrigger(AuthorizationLevel.Function, "get", "post")] HttpRequest req)
+            [HttpTrigger(AuthorizationLevel.Function, "get", "post")] HttpRequest req)
         {
             string referer = req.Headers["Origin"].FirstOrDefault();
 
-            if (referer != null)
-            {
-                if (!(referer == Environment.GetEnvironmentVariable("HostUrl")))
-                {
-                    return new UnauthorizedResult();
-                }
-            }
-            else
+            if (referer != Environment.GetEnvironmentVariable("HostUrl"))
             {
                 return new UnauthorizedResult();
             }
@@ -12843,30 +12836,31 @@ Local:
 
                 var client = global::DesignMode.AI.Server.Services.DynamoDbClientFactory.CreateClient();
 
-                var selectRequest = new ExecuteStatementRequest
+                var queryRequest = new QueryRequest
                 {
-                    Statement = "SELECT * FROM InviteClientImages WHERE InviteId = ?",
-                    ConsistentRead = true,
-                    Parameters = new List<AttributeValue>
+                    TableName = "InviteClientImages",
+                    IndexName = "InviteId-index",
+                    KeyConditionExpression = "InviteId = :inviteId",
+                    ExpressionAttributeValues = new Dictionary<string, AttributeValue>
             {
-                new AttributeValue { S = inviteId }
+                { ":inviteId", new AttributeValue { S = inviteId } }
             }
                 };
 
                 var allItems = new List<Dictionary<string, AttributeValue>>();
-                string nextToken = null;
+                Dictionary<string, AttributeValue> lastKey = null;
 
                 do
                 {
-                    selectRequest.NextToken = nextToken;
+                    queryRequest.ExclusiveStartKey = lastKey;
 
-                    var result = await client.ExecuteStatementAsync(selectRequest);
+                    var result = await client.QueryAsync(queryRequest);
 
                     allItems.AddRange(result.Items);
 
-                    nextToken = result.NextToken;
+                    lastKey = result.LastEvaluatedKey;
 
-                } while (!string.IsNullOrEmpty(nextToken));
+                } while (lastKey != null && lastKey.Count > 0);
 
                 var images = allItems.Select(item => new
                 {
