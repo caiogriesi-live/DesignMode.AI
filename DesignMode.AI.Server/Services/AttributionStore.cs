@@ -116,6 +116,9 @@ public sealed class AttributionStore
         Add(item, "AdGroupId", value.AdGroupId); Add(item, "AdId", value.AdId); Add(item, "Keyword", value.Keyword);
         Add(item, "MatchType", value.MatchType); Add(item, "Device", value.Device); Add(item, "Network", value.Network);
         Add(item, "LandingPage", value.LandingPage); Add(item, "LandingVariant", value.LandingVariant); Add(item, "Referrer", value.Referrer);
+        Add(item, "DmSource", value.DmSource);
+        Add(item, "DmMedium", value.DmMedium);
+        Add(item, "DmCampaign", value.DmCampaign);
         _logger.LogInformation("[ATTRIBUTION SERVER] PutItem AttributionTouches START");
         operation.Restart();
         await client.PutItemAsync("AttributionTouches", item);
@@ -377,7 +380,7 @@ public sealed class AttributionStore
             Gclid = touch?.GetValueOrDefault("Gclid")?.S, Gbraid = touch?.GetValueOrDefault("Gbraid")?.S, Wbraid = touch?.GetValueOrDefault("Wbraid")?.S,
             Measurement = safeMeasurement,
             AdvertisingConsentEvidence = null,
-            Acquisition = new[] { "UtmSource", "UtmMedium", "UtmCampaign", "UtmTerm", "UtmContent", "CampaignId", "AdGroupId", "AdId", "Keyword", "LandingPage", "LandingVariant", "Referrer" }
+            Acquisition = new[] { "UtmSource", "UtmMedium", "UtmCampaign", "UtmTerm", "UtmContent", "CampaignId", "AdGroupId", "AdId", "Keyword", "LandingPage", "LandingVariant", "Referrer", "DmSource", "DmMedium", "DmCampaign" }
                 .Where(k => !string.IsNullOrWhiteSpace(touch?.GetValueOrDefault(k)?.S)).ToDictionary(k => k, k => touch![k].S)
         };
         await client.PutItemAsync(new PutItemRequest { TableName = "AttributionSnapshots", ConditionExpression = "attribute_not_exists(Id)",

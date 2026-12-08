@@ -90,34 +90,121 @@ public static class FunnelRecoverySelectedImage
     }
 
     internal static async Task<(string? InviteId, HashSet<string> Images)> ResolveJobInviteAsync(
-        IAmazonDynamoDB client, string userId, IReadOnlyDictionary<string, AttributeValue> project)
+        IAmazonDynamoDB client,
+        string userId,
+        IReadOnlyDictionary<string, AttributeValue> project)
     {
         var images = new HashSet<string>(StringComparer.Ordinal);
+
         var projectId = project.GetValueOrDefault("Id")?.S;
         var funnelId = project.GetValueOrDefault("OriginatingFunnelId")?.S;
-        if (string.IsNullOrWhiteSpace(projectId) || string.IsNullOrWhiteSpace(funnelId)) return (null, images);
-        var table = Environment.GetEnvironmentVariable("DynamoDbTableName") ?? "DesignModeJobs";
+
+        if (string.IsNullOrWhiteSpace(userId) ||
+            string.IsNullOrWhiteSpace(projectId) ||
+            string.IsNullOrWhiteSpace(funnelId))
+            return (null, images);
+
+        // 1. Get the username from Users using userId.
+        var user = await client.GetItemAsync(new GetItemRequest
+        {
+            TableName = "Users",
+            Key = new Dictionary<string, AttributeValue>
+            {
+                ["Id"] = new() { S = userId }
+            },
+            ConsistentRead = true
+        });
+
+        var username = user.Item?.GetValueOrDefault("Username")?.S;
+
+        if (string.IsNullOrWhiteSpace(username))
+            return (null, images);
+
+        var inviteResponse = await client.QueryAsync(new QueryRequest
+        {
+            TableName = "InviteClient",
+            IndexName = "Username-index",
+            KeyConditionExpression = "Username = :username",
+            ExpressionAttributeValues = new Dictionary<string, AttributeValue>
+            {
+                [":username"] = new() { S = username }
+            },
+            ConsistentRead = false
+        });
+
+        var inviteRows = inviteResponse.Items;
+
+        if (inviteRows.Count != 1 ||
+            inviteRows[0].GetValueOrDefault("Username")?.S != username)
+        {
+            return (null, images);
+        }
+
+        var inviteId = inviteRows[0].GetValueOrDefault("Id")?.S;
+
+        if (string.IsNullOrWhiteSpace(inviteId))
+            return (null, images);
+
+        // 4. Get generation jobs belonging to this user, project, and funnel.
+        var table = Environment.GetEnvironmentVariable("DynamoDbTableName")
+            ?? "DesignModeJobs";
+
         var jobs = await ReadAsync(client, new ExecuteStatementRequest
         {
-            Statement = $"SELECT UserId, ProjectId, FunnelId, ImageId, PreviewKind FROM \"{table.Replace("\"", "\"\"")}\" WHERE UserId = ? AND ProjectId = ? AND FunnelId = ?",
-            Parameters = [new() { S = userId }, new() { S = projectId }, new() { S = funnelId }], ConsistentRead = true
+            Statement =
+                $"SELECT UserId, ProjectId, FunnelId, ImageId, PreviewKind " +
+                $"FROM \"{table.Replace("\"", "\"\"")}\" " +
+                "WHERE UserId = ? AND ProjectId = ? AND FunnelId = ?",
+
+            Parameters =
+            [
+                new AttributeValue { S = userId },
+            new AttributeValue { S = projectId },
+            new AttributeValue { S = funnelId }
+            ],
+            ConsistentRead = true
         });
+
         foreach (var job in jobs)
         {
-            if (job.GetValueOrDefault("UserId")?.S == userId && job.GetValueOrDefault("ProjectId")?.S == projectId &&
-                job.GetValueOrDefault("FunnelId")?.S == funnelId && job.GetValueOrDefault("PreviewKind")?.S == "Social" &&
-                job.GetValueOrDefault("ImageId")?.S is { Length: > 0 } imageId) images.Add(imageId);
+            if (job.GetValueOrDefault("UserId")?.S == userId &&
+                job.GetValueOrDefault("ProjectId")?.S == projectId &&
+                job.GetValueOrDefault("FunnelId")?.S == funnelId &&
+                job.GetValueOrDefault("PreviewKind")?.S == "Social" &&
+                job.GetValueOrDefault("ImageId")?.S is { Length: > 0 } imageId)
+            {
+                images.Add(imageId);
+            }
         }
-        var invites = new HashSet<string>(StringComparer.Ordinal);
+
+        // 5. Verify each generated image belongs to this exact invite.
+        var verifiedImages = new HashSet<string>(StringComparer.Ordinal);
+
         foreach (var imageId in images)
         {
-            var rows = await ReadAsync(client, "SELECT InviteId, ImageId FROM InviteClientImages WHERE ImageId = ?", imageId);
-            foreach (var row in rows)
-                if (row.GetValueOrDefault("ImageId")?.S == imageId && row.GetValueOrDefault("InviteId")?.S is { Length: > 0 } id)
-                    invites.Add(id);
+            var rows = await ReadAsync(client, new ExecuteStatementRequest
+            {
+                Statement =
+                    "SELECT InviteId, ImageId FROM InviteClientImages " +
+                    "WHERE InviteId = ? AND ImageId = ?",
+
+                Parameters =
+                [
+                    new AttributeValue { S = inviteId },
+                new AttributeValue { S = imageId }
+                ],
+                ConsistentRead = true
+            });
+
+            if (rows.Count == 1 &&
+                rows[0].GetValueOrDefault("InviteId")?.S == inviteId &&
+                rows[0].GetValueOrDefault("ImageId")?.S == imageId)
+            {
+                verifiedImages.Add(imageId);
+            }
         }
-        // Never choose the first/newest invite or cross to another project's selection.
-        return (invites.Count == 1 ? invites.Single() : null, images);
+
+        return (inviteId, verifiedImages);
     }
 
     private static Task<List<Dictionary<string, AttributeValue>>> ReadAsync(IAmazonDynamoDB client,

@@ -102,9 +102,9 @@ public sealed class FunnelRecoverySequence(IFunnelRecoverySequenceStore store, I
             return false;
         }
         if (!PostAuthDestinationResolver.TryNormalizeResumeRoute(context!.CurrentPage, out _)) return false;
-        if (configuration.LocalTestMode && !configuration.CanSendLocalTestReminder(context.Email))
+        if (configuration.LocalTestMode &&
+    !configuration.CanSendLocalTestReminder(context.Email))
         {
-            logger.LogInformation("[FUNNEL RECOVERY] local test recipient or environment not allowed");
             return false;
         }
         var permission = await marketing.CheckAsync(context.UserId);

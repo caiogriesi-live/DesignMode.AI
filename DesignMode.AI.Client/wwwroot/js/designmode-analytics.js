@@ -1,3 +1,4 @@
+
 (function (root) {
     "use strict";
 
@@ -83,6 +84,22 @@
                 safe[key] = value;
             }
             else if (
+                [
+                    "dm_source",
+                    "dm_medium",
+                    "dm_campaign",
+                    "utm_source",
+                    "utm_medium",
+                    "utm_campaign",
+                    "utm_term",
+                    "utm_content"
+                ].includes(key) &&
+                typeof value === "string" &&
+                value.length <= 150
+            ) {
+                safe[key] = value;
+            }
+            else if (
                 key === "result_count" &&
                 Number.isInteger(value) &&
                 value >= 0 &&
@@ -150,7 +167,12 @@
             }
             else if (
                 key === "error_type" &&
-                ["provider_error", "empty_result", "image_load", "request_error"].includes(value)
+                [
+                    "provider_error",
+                    "empty_result",
+                    "image_load",
+                    "request_error"
+                ].includes(value)
             ) {
                 safe[key] = value;
             }
@@ -202,7 +224,6 @@
     const measurementDocument = root.self === root.top;
     const pendingEvents = [];
 
-    // Ensure these consent defaults match your actual consent policy.
     let consent = {
         analytics: true,
         advertising: true
@@ -228,7 +249,7 @@
             root.gtag("event", name, {
                 ...allowParameters(parameters),
                 send_to: config.measurementId,
-                page_location: root.location.origin + sanitizeUrl(root.location.href),
+                page_location: root.location.href,
                 page_referrer: "",
                 page_title: sanitizeUrl(root.location.href),
                 ...(config.debug ? { debug_mode: true } : {})
@@ -299,7 +320,7 @@
                 root.gtag("event", name, {
                     ...allowParameters(parameters),
                     send_to: config.measurementId,
-                    page_location: root.location.origin + sanitizeUrl(root.location.href),
+                    page_location: root.location.href,
                     page_referrer: "",
                     page_title: sanitizeUrl(root.location.href),
                     transport_type: "beacon",
@@ -329,6 +350,32 @@
         }
 
         return sent;
+    }
+
+    function acquisitionEventParameters() {
+        const params = new URLSearchParams(root.location.search);
+        const result = {};
+
+        const allowed = [
+            "dm_source",
+            "dm_medium",
+            "dm_campaign",
+            "utm_source",
+            "utm_medium",
+            "utm_campaign",
+            "utm_term",
+            "utm_content"
+        ];
+
+        for (const key of allowed) {
+            const value = params.get(key);
+
+            if (value && value.length <= 150) {
+                result[key] = value;
+            }
+        }
+
+        return result;
     }
 
     function page(value) {
@@ -375,15 +422,15 @@
         }[safe];
 
         if (event) {
-            dispatchNow(
-                event,
-                safe === "/social-landing.html"
+            dispatchNow(event, {
+                ...acquisitionEventParameters(),
+                ...(safe === "/social-landing.html"
                     ? {
                         landing_page_id: "social",
                         landing_variant: config.landingVariant
                     }
-                    : {}
-            );
+                    : {})
+            });
         }
 
         if (config.debug) {
@@ -434,7 +481,7 @@
             send_page_view: false,
             allow_google_signals: false,
             allow_ad_personalization_signals: false,
-            page_location: root.location.origin + sanitizeUrl(root.location.href),
+            page_location: root.location.href,
             page_referrer: "",
             page_title: sanitizeUrl(root.location.href)
         });

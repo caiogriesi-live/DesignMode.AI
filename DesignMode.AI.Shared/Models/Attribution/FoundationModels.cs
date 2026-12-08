@@ -23,6 +23,9 @@ public sealed class AcquisitionCaptureRequest
     public string? LandingPage { get; set; }
     public string? LandingVariant { get; set; }
     public string? Referrer { get; set; }
+    public string? DmSource { get; set; }
+    public string? DmMedium { get; set; }
+    public string? DmCampaign { get; set; }
 }
 
 public sealed class AcquisitionCaptureResponse
